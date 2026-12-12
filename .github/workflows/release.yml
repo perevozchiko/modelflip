@@ -14,9 +14,7 @@ jobs:
           go-version: "1.24"
       - run: go test -count=1 ./...
       - name: build
-        env:
-          PRODUCT_ID: ${{ vars.GUMROAD_PRODUCT_ID }}
-        run: scripts/build.sh "${GITHUB_REF_NAME}" "$PRODUCT_ID"
+        run: scripts/build.sh "${GITHUB_REF_NAME}"
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}

@@ -96,11 +96,12 @@ modelflip init [--demo] [dir]          write a starter (or offline demo) suite
 modelflip validate [suite.yaml]        check a suite without calling any model
 modelflip run [suite.yaml] [flags]     run both models and compare
 modelflip report RUN.json [flags]      print or export a saved run again
-modelflip license activate KEY         activate a Team licence
 ```
 
-Useful `run` flags: `--trials N`, `--only id,id`, `--candidate-model NAME`, `--md FILE`, `--json FILE`,
-`--fail-on review`, `--no-cache`, `-v`.
+Useful `run` flags: `--trials N`, `--candidate-model NAME`, `--baseline-from RUN.json` (reuse a saved baseline
+and pay only for the candidate), `--only id,id`, `--md FILE`, `--json FILE`, `--html FILE` (one self-contained
+page with every task side by side), `--junit FILE` (regressions in your CI's test view), `--fail-on review`,
+`--no-cache`, `-v`.
 
 Exit codes: `0` safe to switch, `1` blocked by the gate (or needs review with `--fail-on review`),
 `2` usage or run error.
@@ -125,18 +126,6 @@ jobs:
 
 The action posts the Markdown summary as a PR comment and fails the job when the gate fails.
 
-## Team
-
-Everything above is free and open source. A Team licence adds what teams use around a release decision:
-
-- `--html report.html`: one self-contained page with every task side by side, the tool path and the
-  answer of each trial, to attach to a ticket or a release note.
-- `--junit junit.xml`: regressions show up in your CI's test view.
-- `--baseline-from RUN.json`: keep the baseline from a saved run and pay only for the candidate.
-
-Activate with `modelflip license activate YOUR-KEY` or set `MODELFLIP_LICENSE` in CI.
-The licence is checked online once every few days and keeps working offline for 14 days.
-
 ## Install
 
 Download a binary for macOS, Linux or Windows from
@@ -148,7 +137,7 @@ go install github.com/perevozchiko/modelflip/cmd/modelflip@latest
 
 ## Privacy
 
-modelflip talks only to the model endpoints in your suite and, for Team, to the licence check.
+modelflip talks only to the model endpoints in your suite.
 No telemetry. API keys are read from environment variables and never written to disk.
 
 ## Licence

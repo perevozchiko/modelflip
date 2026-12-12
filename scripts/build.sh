@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Build release archives for every platform.
-# Usage: scripts/build.sh VERSION [GUMROAD_PRODUCT_ID]
+# Usage: scripts/build.sh VERSION
 set -euo pipefail
 version="${1:?version}"
-product="${2:-}"
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir dist
-ld="-s -w -X main.version=${version} -X github.com/perevozchiko/modelflip/internal/license.ProductID=${product}"
+ld="-s -w -X main.version=${version}"
 for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
   os="${target%/*}"; arch="${target#*/}"
   name="modelflip_${version#v}_${os}_${arch}"

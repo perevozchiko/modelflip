@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/perevozchiko/modelflip/internal/compare"
-	"github.com/perevozchiko/modelflip/internal/license"
 	"github.com/perevozchiko/modelflip/internal/report"
 	"github.com/perevozchiko/modelflip/internal/runner"
 	"github.com/perevozchiko/modelflip/internal/suite"
@@ -31,7 +30,6 @@ Usage:
   modelflip validate [suite.yaml]    check a suite file
   modelflip run [suite.yaml] [flags] run both models and compare
   modelflip report RUN.json [flags]  rebuild reports from a saved run
-  modelflip license activate KEY | status | deactivate
   modelflip version
 
 Run flags:
@@ -39,12 +37,12 @@ Run flags:
   --trials N             trials per task (overrides the suite)
   --concurrency N        parallel requests (overrides the suite)
   --candidate-model M    try another candidate model without editing the suite
-  --baseline-from RUN    reuse baseline results from a saved run (Team)
+  --baseline-from RUN    reuse baseline results from a saved run
   --only SIDE            run only baseline or candidate (with --baseline-from)
   --md FILE              write a Markdown summary (for a PR comment)
   --json FILE            write the full comparison as JSON
-  --html FILE            write an HTML report (Team)
-  --junit FILE           write JUnit XML for CI test views (Team)
+  --html FILE            write an HTML report
+  --junit FILE           write JUnit XML for CI test views
   --fail-on LEVEL        exit 1 on "block" (default) or on "review" too
   --no-cache             call the models even for requests seen before
   -v                     list every task, including unchanged ones
@@ -75,8 +73,6 @@ func realMain(args []string, stdout, stderr io.Writer) int {
 		code, err = cmdRun(ctx, args[1:], stdout, stderr)
 	case "report":
 		code, err = cmdReport(ctx, args[1:], stdout)
-	case "license":
-		err = cmdLicense(ctx, args[1:], stdout)
 	case "version", "--version", "-V":
 		fmt.Fprintf(stdout, "modelflip %s\n", version)
 	case "help", "-h", "--help":
@@ -145,8 +141,6 @@ func (o *outputs) register(fs *flag.FlagSet) {
 	fs.BoolVar(&o.noColor, "no-color", false, "")
 }
 
-func (o *outputs) team() bool { return o.html != "" || o.junit != "" }
-
 func cmdRun(ctx context.Context, args []string, stdout, stderr io.Writer) (int, error) {
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -206,9 +200,6 @@ func cmdRun(ctx context.Context, args []string, stdout, stderr io.Writer) (int, 
 			return 2, errors.New("--only needs --baseline-from")
 		}
 		opt.Only = []string{*only}
-	}
-	if (o.team() || opt.Reuse != nil) && !teamUnlocked(ctx, stderr) {
-		return 2, errors.New("--html, --junit and --baseline-from need a Team licence; see https://github.com/perevozchiko/modelflip#team")
 	}
 
 	color := !o.noColor && isTerminal(stdout) && os.Getenv("NO_COLOR") == ""
@@ -277,9 +268,6 @@ func cmdReport(ctx context.Context, args []string, stdout io.Writer) (int, error
 		z := 0
 		gate.MaxRegressed = &z
 	}
-	if o.team() && !teamUnlocked(ctx, os.Stderr) {
-		return 2, errors.New("--html and --junit need a Team licence; see https://github.com/perevozchiko/modelflip#team")
-	}
 	r := compare.Build(run, gate)
 	color := !o.noColor && isTerminal(stdout) && os.Getenv("NO_COLOR") == ""
 	report.Text(stdout, r, color, o.verbose)
@@ -330,63 +318,6 @@ func writeOutputs(r *compare.Report, o *outputs, log io.Writer) error {
 		return err
 	}
 	return write(o.junit, func(w io.Writer) error { return report.JUnit(w, r) })
-}
-
-func teamUnlocked(ctx context.Context, log io.Writer) bool {
-	if version == "dev" && license.ProductID == "" {
-		fmt.Fprintln(log, "modelflip: development build, Team features unlocked")
-		return true
-	}
-	st := license.Check(ctx)
-	if !st.Valid {
-		fmt.Fprintf(log, "modelflip: Team licence: %s\n", st.Reason)
-	}
-	return st.Valid
-}
-
-func cmdLicense(ctx context.Context, args []string, out io.Writer) error {
-	if len(args) == 0 {
-		return errors.New("usage: modelflip license activate KEY | status | deactivate")
-	}
-	switch args[0] {
-	case "activate":
-		if len(args) < 2 {
-			return errors.New("usage: modelflip license activate KEY")
-		}
-		st, err := license.Activate(ctx, args[1])
-		if err != nil {
-			return err
-		}
-		if !st.Valid {
-			return fmt.Errorf("licence not active: %s", st.Reason)
-		}
-		fmt.Fprintf(out, "Team licence active. Saved to %s\n", license.Path())
-	case "status":
-		st := license.Check(ctx)
-		if st.Valid {
-			fmt.Fprintf(out, "Team licence active (key …%s)\n", tail(st.Key, 6))
-			if st.Reason != "" {
-				fmt.Fprintln(out, st.Reason)
-			}
-		} else {
-			fmt.Fprintf(out, "Free edition: %s\n", st.Reason)
-		}
-	case "deactivate":
-		if err := license.Deactivate(); err != nil {
-			return err
-		}
-		fmt.Fprintln(out, "licence key removed from this machine")
-	default:
-		return fmt.Errorf("unknown license command %q", args[0])
-	}
-	return nil
-}
-
-func tail(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[len(s)-n:]
 }
 
 func isTerminal(w io.Writer) bool {
