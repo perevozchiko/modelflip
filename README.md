@@ -117,7 +117,7 @@ jobs:
     permissions: {pull-requests: write}
     steps:
       - uses: actions/checkout@v4
-      - uses: perevozchiko/modelflip@v0
+      - uses: perevozchiko/modelflip@v0.1.0
         with: {suite: modelflip.yaml}
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
