@@ -1,0 +1,69 @@
+name: modelflip
+description: Run a modelflip suite on a pull request and comment what changed between the two models.
+branding:
+  icon: shuffle
+  color: orange
+inputs:
+  suite:
+    description: Path to the suite file
+    default: modelflip.yaml
+  version:
+    description: modelflip release to use (a tag such as v0.1.0, or "latest")
+    default: latest
+  fail-on:
+    description: Fail the job on "block" (default) or on "review" too
+    default: block
+  comment:
+    description: Post the summary as a pull-request comment
+    default: "true"
+  args:
+    description: Extra arguments for modelflip run
+    default: ""
+outputs:
+  verdict:
+    description: safe, review or block
+    value: ${{ steps.run.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: install modelflip
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        os=$(uname -s | tr '[:upper:]' '[:lower:]'); arch=$(uname -m)
+        case "$arch" in x86_64) arch=amd64;; aarch64|arm64) arch=arm64;; esac
+        tag="$VERSION"; [ "$tag" = latest ] && tag=$(gh release view -R perevozchiko/modelflip --json tagName -q .tagName)
+        gh release download "$tag" -R perevozchiko/modelflip -p "modelflip_*_${os}_${arch}.tar.gz" -D "$RUNNER_TEMP/mf"
+        tar -xzf "$RUNNER_TEMP"/mf/*.tar.gz -C "$RUNNER_TEMP/mf" --strip-components=1
+        echo "$RUNNER_TEMP/mf" >> "$GITHUB_PATH"
+    - name: run
+      id: run
+      shell: bash
+      env:
+        SUITE: ${{ inputs.suite }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        set +e
+        # shellcheck disable=SC2086
+        modelflip run "$SUITE" --no-color --fail-on "$FAIL_ON" --md modelflip-summary.md --json modelflip-report.json $ARGS
+        code=$?
+        set -e
+        verdict=$(jq -r .verdict modelflip-report.json 2>/dev/null || echo error)
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        cat modelflip-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        echo "$code" > modelflip-exit-code
+    - name: comment
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        [ -f modelflip-summary.md ] || exit 0
+        gh pr comment "$PR" --body-file modelflip-summary.md --edit-last 2>/dev/null || gh pr comment "$PR" --body-file modelflip-summary.md
+    - name: result
+      shell: bash
+      run: exit "$(cat modelflip-exit-code)"

@@ -1,0 +1,23 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: go test -count=1 ./...
+      - name: build
+        env:
+          PRODUCT_ID: ${{ vars.GUMROAD_PRODUCT_ID }}
+        run: scripts/build.sh "${GITHUB_REF_NAME}" "$PRODUCT_ID"
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
