@@ -6,17 +6,7 @@ modelflip runs the same agent tasks on your current model and on the one you wan
 several times each, against the same recorded tool responses, and tells you which tasks broke,
 which got flaky, what it costs, and whether the switch is safe. One static binary. No SDK to wire in.
 
-```
-  REGRESSED  refund-over-limit            3/3 → 1/3
-             now fails: does not call issue_refund (2/3)
-             tool path changed: get_order → escalate_to_human ⇒ get_order → issue_refund
-
-  gate
-  FAIL  regressed tasks        limit ≤ 0    actual 3
-  pass  cost increase          limit 25%    actual -81%
-
-  DO NOT SWITCH — 3 task(s) regressed (limit 0); pass rate fell 30 pp (limit 5 pp)
-```
+![modelflip comparing two models: three tasks regressed, the gate says do not switch](docs/screenshot-terminal.png)
 
 ## Why
 
