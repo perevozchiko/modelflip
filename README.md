@@ -150,7 +150,7 @@ The licence is checked online once every few days and keeps working offline for 
 ## Install
 
 Download a binary for macOS, Linux or Windows from
-[Releases](https://github.com/perevozchiko/modelflip/releases), or build from source with Go 1.22+:
+[Releases](https://github.com/perevozchiko/modelflip/releases), or build from source with Go 1.24+:
 
 ```sh
 go install github.com/perevozchiko/modelflip/cmd/modelflip@latest
